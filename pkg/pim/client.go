@@ -27,6 +27,7 @@ type Client interface {
 	GetGraphAccessToken(scopes []string) string
 	GetEligibleResourceAssignments(token string) *ResourceAssignmentResponse
 	GetEligibleGovernanceRoleAssignments(roleType string, subjectId string, token string) *GovernanceRoleAssignmentResponse
+	GetResourceAssignmentRequests(filter string, token string) *ResourceAssignmentRequestListResponse
 	ValidateResourceAssignmentRequest(scope string, resourceAssignmentRequest *ResourceAssignmentRequestRequest, token string) bool
 	ValidateGovernanceRoleAssignmentRequest(roleType string, roleAssignmentRequest *GovernanceRoleAssignmentRequest, token string) bool
 	RequestResourceAssignment(scope string, resourceAssignmentRequest *ResourceAssignmentRequestRequest, token string) *ResourceAssignmentRequestResponse
@@ -246,6 +247,28 @@ func (c AzureClient) GetEligibleResourceAssignments(token string) *ResourceAssig
 
 func GetEligibleResourceAssignments(token string, c Client) *ResourceAssignmentResponse {
 	return c.GetEligibleResourceAssignments(token)
+}
+
+// GetResourceAssignmentRequests lists Azure resource role assignment requests matching the given
+// filter (e.g. REQUEST_FILTER_AS_APPROVER or REQUEST_FILTER_AS_TARGET)
+func (c AzureClient) GetResourceAssignmentRequests(filter string, token string) *ResourceAssignmentRequestListResponse {
+	params := map[string]string{
+		"api-version": AZ_PIM_API_VERSION,
+		"$filter":     filter,
+	}
+	responseModel := &ResourceAssignmentRequestListResponse{}
+	_ = Request(&PIMRequest{
+		Url:    fmt.Sprintf("%s/%s/roleAssignmentScheduleRequests", c.ARMBaseURL, ARM_BASE_PATH),
+		Token:  token,
+		Method: "GET",
+		Params: params,
+	}, responseModel)
+
+	return responseModel
+}
+
+func GetResourceAssignmentRequests(filter string, token string, c Client) *ResourceAssignmentRequestListResponse {
+	return c.GetResourceAssignmentRequests(filter, token)
 }
 
 func (c AzureClient) GetEligibleGovernanceRoleAssignments(roleType string, subjectId string, token string) *GovernanceRoleAssignmentResponse {

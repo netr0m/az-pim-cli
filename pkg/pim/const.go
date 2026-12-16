@@ -40,6 +40,12 @@ const (
 	AUTH_METHOD_DEVICECODE = "devicecode"
 )
 
+// Status filters for listing role assignment requests
+const (
+	REQUEST_STATUS_PENDING = "pending"
+	REQUEST_STATUS_ALL     = "all"
+)
+
 // API version for Microsoft Graph
 const GRAPH_API_VERSION string = "v1.0"
 
@@ -54,6 +60,12 @@ const DEFAULT_DURATION_MINUTES int = 480
 
 // API version for the "role eligibility schedule instances" (i.e. eligible azure resource role assignments)
 const AZ_PIM_API_VERSION string = "2020-10-01"
+
+// OData filters for listing role assignment schedule requests
+const (
+	REQUEST_FILTER_AS_APPROVER = "asApprover()"
+	REQUEST_FILTER_AS_TARGET   = "asTarget()"
+)
 
 // Role types
 const (

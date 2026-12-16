@@ -200,6 +200,7 @@ type ResourceAssignmentValidationProperties struct {
 	TicketInfo                      *TicketInfo                 `json:"ticketInfo"`
 	Justification                   string                      `json:"justification"`
 	RequestorId                     string                      `json:"requestorId"`
+	ApprovalId                      string                      `json:"approvalId"`
 	CreatedOn                       string                      `json:"createdOn"`
 	ExpandedProperties              *ResourceExpandedProperties `json:"expandedProperties"`
 }
@@ -209,6 +210,10 @@ type ResourceAssignmentRequestResponse struct {
 	Name       string                                  `json:"name"`
 	Id         string                                  `json:"id"`
 	Type       string                                  `json:"type"`
+}
+
+type ResourceAssignmentRequestListResponse struct {
+	Value []ResourceAssignmentRequestResponse `json:"value"`
 }
 
 type ResourceAssignmentRequestProperties struct {
