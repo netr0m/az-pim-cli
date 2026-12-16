@@ -134,14 +134,18 @@ func GetGovernanceRoleAssignment(name string, prefix string, role string, eligib
 	return nil
 }
 
-func expandedDisplayName(property *pim.ResourceExpandedProperty) string {
+// ExpandedDisplayName returns the display name of an expanded property, which the API omits for
+// some requests
+func ExpandedDisplayName(property *pim.ResourceExpandedProperty) string {
 	if property == nil {
 		return ""
 	}
 	return property.DisplayName
 }
 
-func requestExpandedProperties(request *pim.ResourceAssignmentRequestResponse) *pim.ResourceExpandedProperties {
+// RequestExpandedProperties returns the expanded properties of a request, falling back to an empty
+// set so that callers can read the individual properties without nil checks of their own
+func RequestExpandedProperties(request *pim.ResourceAssignmentRequestResponse) *pim.ResourceExpandedProperties {
 	if request.Properties == nil || request.Properties.ExpandedProperties == nil {
 		return &pim.ResourceExpandedProperties{}
 	}
@@ -164,19 +168,19 @@ func FilterResourceAssignmentRequests(name string, prefix string, role string, r
 		if pendingOnly && !pim.IsResourceAssignmentRequestPending(&request) {
 			continue
 		}
-		expanded := requestExpandedProperties(&request)
-		resourceName := strings.ToLower(expandedDisplayName(expanded.Scope))
+		expanded := RequestExpandedProperties(&request)
+		resourceName := strings.ToLower(ExpandedDisplayName(expanded.Scope))
 		if name != "" && resourceName != name {
 			continue
 		}
 		if prefix != "" && !strings.HasPrefix(resourceName, prefix) {
 			continue
 		}
-		if role != "" && strings.ToLower(expandedDisplayName(expanded.RoleDefinition)) != role {
+		if role != "" && strings.ToLower(ExpandedDisplayName(expanded.RoleDefinition)) != role {
 			continue
 		}
 		if requestor != "" {
-			principalName := strings.ToLower(expandedDisplayName(expanded.Principal))
+			principalName := strings.ToLower(ExpandedDisplayName(expanded.Principal))
 			principalEmail := ""
 			if expanded.Principal != nil {
 				principalEmail = strings.ToLower(expanded.Principal.Email)
@@ -202,9 +206,9 @@ func PrintResourceAssignmentRequests(resourceAssignmentRequests []pim.ResourceAs
 	for _, request := range resourceAssignmentRequests {
 		slog.Debug(request.Debug())
 		props := request.Properties
-		expanded := requestExpandedProperties(&request)
+		expanded := RequestExpandedProperties(&request)
 
-		requestorName := expandedDisplayName(expanded.Principal)
+		requestorName := ExpandedDisplayName(expanded.Principal)
 		if expanded.Principal != nil && expanded.Principal.Email != "" {
 			requestorName = fmt.Sprintf("%s <%s>", requestorName, expanded.Principal.Email)
 		}
@@ -228,8 +232,8 @@ func PrintResourceAssignmentRequests(resourceAssignmentRequests []pim.ResourceAs
 			request.Name,
 			props.Status,
 			requestorName,
-			expandedDisplayName(expanded.Scope),
-			expandedDisplayName(expanded.RoleDefinition),
+			ExpandedDisplayName(expanded.Scope),
+			ExpandedDisplayName(expanded.RoleDefinition),
 			start,
 			duration,
 			props.Justification,
@@ -238,4 +242,51 @@ func PrintResourceAssignmentRequests(resourceAssignmentRequests []pim.ResourceAs
 		)
 	}
 	_ = tw.Flush()
+}
+
+// GetResourceAssignmentRequest returns the request whose id matches the given one (case-insensitively).
+// The id is the one listed in the 'ID' column of 'az-pim-cli requests resource'.
+func GetResourceAssignmentRequest(id string, resourceAssignmentRequests *pim.ResourceAssignmentRequestListResponse) *pim.ResourceAssignmentRequestResponse {
+	for _, request := range resourceAssignmentRequests.Value {
+		if request.Properties == nil {
+			continue
+		}
+		if strings.EqualFold(request.Name, id) {
+			return &request
+		}
+	}
+
+	var _error = common.Error{
+		Operation: "GetResourceAssignmentRequest",
+		Message:   fmt.Sprintf("Unable to find a role assignment request with the id %q awaiting your approval", id),
+		Status:    "404",
+	}
+	slog.Error(_error.Error())
+	os.Exit(1)
+
+	return nil
+}
+
+// GetReviewableApprovalStep returns the approval stage that is assigned to the current user and still
+// awaiting a decision. Requests may have several stages, but only one is actionable at a time.
+func GetReviewableApprovalStep(approvalSteps *pim.RoleAssignmentApprovalStepListResponse) *pim.RoleAssignmentApprovalStep {
+	for _, approvalStep := range approvalSteps.Value {
+		slog.Debug(approvalStep.Debug())
+		if approvalStep.Properties == nil {
+			continue
+		}
+		if approvalStep.Properties.AssignedToMe && approvalStep.Properties.Status == pim.APPROVAL_STAGE_STATUS_IN_PROGRESS {
+			return &approvalStep
+		}
+	}
+
+	var _error = common.Error{
+		Operation: "GetReviewableApprovalStep",
+		Message:   "Unable to find an approval stage assigned to you that is still awaiting a decision",
+		Status:    "404",
+	}
+	slog.Error(_error.Error())
+	os.Exit(1)
+
+	return nil
 }

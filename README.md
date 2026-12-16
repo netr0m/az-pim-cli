@@ -68,6 +68,7 @@ Usage:
 
 Available Commands:
   activate    Send a request to Azure PIM to activate a role assignment
+  approve     Approve a role activation request awaiting your approval
   completion  Generate the autocompletion script for the specified shell
   help        Help about any command
   list        Query Azure PIM for eligible role assignments
@@ -193,6 +194,44 @@ $ az-pim-cli requests resources --requestor jane --prefix s100
 
 # List all of your own requests, regardless of status
 $ az-pim-cli requests resources --mine --status all
+```
+
+</details>
+
+### Approve a role activation request
+
+#### Azure resources
+> Approve an [azure resource request](https://portal.azure.com/#view/Microsoft_Azure_PIMCommon/ApproveRequestMenuBlade/~/azurerbac) awaiting your approval
+
+The `--id` is the one shown in the `ID` column of `az-pim-cli requests resource`. Azure PIM requires
+a justification for a decision; when approving, `--reason` defaults to the reason the requestor gave
+for the activation.
+
+```bash
+$ az-pim-cli approve resource --help
+Approve a resource role activation request awaiting your approval (azure resources)
+
+Usage:
+  az-pim-cli approve resource [flags]
+
+Aliases:
+  resource, r, res, resource, resources, sub, subs, subscriptions
+
+Global Flags:
+      --dry-run              Display the request that would be approved, without approving it
+      --id string            The id of the request to approve, as listed by 'az-pim-cli requests'
+      --reason string        Reason for approving the request (defaults to the reason given by the requestor)
+```
+
+<details>
+<summary>Example</summary>
+
+```bash
+# Approve a request
+$ az-pim-cli approve resource --id 8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60 --reason "Confirmed with the requestor"
+
+# Show what would be approved, without approving it. Reuses the requestor's own reason
+$ az-pim-cli approve resource --id 8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60 --dry-run
 ```
 
 </details>

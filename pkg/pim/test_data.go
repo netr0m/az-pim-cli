@@ -215,6 +215,25 @@ const (
 	TEST_DUMMY_REQUESTOR_1_EMAIL = "jane.doe@netr0m.github.com"
 )
 
+// Dummy approver data
+const (
+	TEST_DUMMY_APPROVER_1_ID    = "4d9f0c1b-8e72-4a35-b6d4-7f3e1c0a9b28"
+	TEST_DUMMY_APPROVER_1_NAME  = "John Doe"
+	TEST_DUMMY_APPROVER_1_EMAIL = "john.doe@netr0m.github.com"
+)
+
+// Dummy role assignment approval data. The '*_PATH' ids are the form in which a role assignment
+// request refers to its approval.
+const (
+	TEST_DUMMY_APPROVAL_1_ID          = "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d"
+	TEST_DUMMY_APPROVAL_1_PATH        = "/providers/Microsoft.Authorization/roleAssignmentApprovals/" + TEST_DUMMY_APPROVAL_1_ID
+	TEST_DUMMY_APPROVAL_1_STAGE_1_ID  = "1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9"
+	TEST_DUMMY_APPROVAL_1_STAGE_2_ID  = "9e8d7c6b-5a4f-4e3d-9c2b-1a0f9e8d7c6b"
+	TEST_DUMMY_APPROVAL_2_ID          = "7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e"
+	TEST_DUMMY_APPROVAL_2_PATH        = "/providers/Microsoft.Authorization/roleAssignmentApprovals/" + TEST_DUMMY_APPROVAL_2_ID
+	TEST_DUMMY_APPROVAL_REVIEW_REASON = "Trusted user"
+)
+
 var ResourceAssignmentRequestsDummyData *ResourceAssignmentRequestListResponse = &ResourceAssignmentRequestListResponse{
 	Value: []ResourceAssignmentRequestResponse{
 		{
@@ -227,6 +246,7 @@ var ResourceAssignmentRequestsDummyData *ResourceAssignmentRequestListResponse =
 				Status:        StatusPendingApproval,
 				Justification: "Investigating incident",
 				RequestorId:   TEST_DUMMY_REQUESTOR_1_ID,
+				ApprovalId:    TEST_DUMMY_APPROVAL_1_PATH,
 				CreatedOn:     "2026-12-16T02:00:00Z",
 				ScheduleInfo: &ScheduleInfo{
 					StartDateTime: "2026-12-16T02:00:00Z",
@@ -301,6 +321,7 @@ var ResourceAssignmentRequestsDummyData *ResourceAssignmentRequestListResponse =
 				Status:        StatusPendingApproval,
 				Justification: "Investigating incident",
 				RequestorId:   TEST_DUMMY_PRINCIPAL_ID,
+				ApprovalId:    TEST_DUMMY_APPROVAL_2_PATH,
 				CreatedOn:     "2026-12-16T02:00:00Z",
 				ScheduleInfo: &ScheduleInfo{
 					StartDateTime: "2026-12-16T02:00:00Z",
@@ -327,6 +348,63 @@ var ResourceAssignmentRequestsDummyData *ResourceAssignmentRequestListResponse =
 					},
 				},
 			},
+		},
+	},
+}
+
+// An approval whose first stage has already been decided, and whose second stage is
+// awaiting a decision from the current user
+var RoleAssignmentApprovalStepsDummyData *RoleAssignmentApprovalStepListResponse = &RoleAssignmentApprovalStepListResponse{
+	Value: []RoleAssignmentApprovalStep{
+		{
+			Id:   fmt.Sprintf("/providers/Microsoft.Authorization/roleAssignmentApprovals/%s/stages/%s", TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_APPROVAL_1_STAGE_1_ID),
+			Name: TEST_DUMMY_APPROVAL_1_STAGE_1_ID,
+			Type: "Microsoft.Authorization/roleAssignmentApprovals/stages",
+			Properties: &RoleAssignmentApprovalStepProperties{
+				DisplayName:      "Manager Approval Step",
+				Status:           "Completed",
+				AssignedToMe:     false,
+				ReviewResult:     REVIEW_RESULT_APPROVE,
+				ReviewedDateTime: "2026-12-16T02:30:00Z",
+				Justification:    TEST_DUMMY_APPROVAL_REVIEW_REASON,
+				ReviewedBy: &RoleAssignmentApprovalActor{
+					PrincipalType:     "user",
+					PrincipalId:       TEST_DUMMY_APPROVER_1_ID,
+					PrincipalName:     TEST_DUMMY_APPROVER_1_NAME,
+					UserPrincipalName: TEST_DUMMY_APPROVER_1_EMAIL,
+				},
+			},
+		},
+		{
+			Id:   fmt.Sprintf("/providers/Microsoft.Authorization/roleAssignmentApprovals/%s/stages/%s", TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_APPROVAL_1_STAGE_2_ID),
+			Name: TEST_DUMMY_APPROVAL_1_STAGE_2_ID,
+			Type: "Microsoft.Authorization/roleAssignmentApprovals/stages",
+			Properties: &RoleAssignmentApprovalStepProperties{
+				DisplayName:  "Vice President Approval Step",
+				Status:       APPROVAL_STAGE_STATUS_IN_PROGRESS,
+				AssignedToMe: true,
+				ReviewResult: REVIEW_RESULT_NOT_REVIEWED,
+			},
+		},
+	},
+}
+
+var RoleAssignmentApprovalStepApprovedDummyData *RoleAssignmentApprovalStep = &RoleAssignmentApprovalStep{
+	Id:   fmt.Sprintf("/providers/Microsoft.Authorization/roleAssignmentApprovals/%s/stages/%s", TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_APPROVAL_1_STAGE_2_ID),
+	Name: TEST_DUMMY_APPROVAL_1_STAGE_2_ID,
+	Type: "Microsoft.Authorization/roleAssignmentApprovals/stages",
+	Properties: &RoleAssignmentApprovalStepProperties{
+		DisplayName:      "Vice President Approval Step",
+		Status:           "Completed",
+		AssignedToMe:     true,
+		ReviewResult:     REVIEW_RESULT_APPROVE,
+		ReviewedDateTime: "2026-12-16T03:00:00Z",
+		Justification:    TEST_DUMMY_APPROVAL_REVIEW_REASON,
+		ReviewedBy: &RoleAssignmentApprovalActor{
+			PrincipalType:     "user",
+			PrincipalId:       TEST_DUMMY_PRINCIPAL_ID,
+			PrincipalName:     TEST_DUMMY_PRINCIPAL_NAME,
+			UserPrincipalName: TEST_DUMMY_PRINCIPAL_EMAIL,
 		},
 	},
 }

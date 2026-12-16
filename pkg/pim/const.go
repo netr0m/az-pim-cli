@@ -67,6 +67,22 @@ const (
 	REQUEST_FILTER_AS_TARGET   = "asTarget()"
 )
 
+// API version for the "role assignment approvals" (i.e. approving/denying azure resource role requests).
+// Only a preview version is available for these endpoints.
+const AZ_PIM_APPROVAL_API_VERSION string = "2021-01-01-preview"
+
+// Decisions that an approver can record on a role assignment approval stage
+const (
+	REVIEW_RESULT_APPROVE      = "Approve"
+	REVIEW_RESULT_DENY         = "Deny"
+	REVIEW_RESULT_NOT_REVIEWED = "NotReviewed"
+)
+
+// Status of a role assignment approval stage. Only a stage that is still 'InProgress' can be reviewed.
+const (
+	APPROVAL_STAGE_STATUS_IN_PROGRESS = "InProgress"
+)
+
 // Role types
 const (
 	ROLE_TYPE_AAD_GROUPS  = "aadGroups"

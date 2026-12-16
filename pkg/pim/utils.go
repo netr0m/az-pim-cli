@@ -214,6 +214,25 @@ func CreateResourceAssignmentRequestWithScope(subjectId string, resourceAssignme
 	return scope, resourceAssignmentRequest
 }
 
+// NormalizeResourceId returns the bare id of a resource, given either a bare id or a full
+// resource path. The 'approvalId' of a role assignment request is returned as a path
+// ("/providers/Microsoft.Authorization/roleAssignmentApprovals/{id}"), whereas the approval
+// endpoints address an approval by its bare id.
+func NormalizeResourceId(resourceId string) string {
+	return resourceId[strings.LastIndex(resourceId, "/")+1:]
+}
+
+// CreateRoleAssignmentApprovalStepReview builds the payload recording an approve/deny decision,
+// where reviewResult is one of REVIEW_RESULT_APPROVE or REVIEW_RESULT_DENY
+func CreateRoleAssignmentApprovalStepReview(reviewResult string, reason string) *RoleAssignmentApprovalStepReviewRequest {
+	return &RoleAssignmentApprovalStepReviewRequest{
+		Properties: RoleAssignmentApprovalStepReviewProperties{
+			ReviewResult:  reviewResult,
+			Justification: reason,
+		},
+	}
+}
+
 func CreateGovernanceRoleAssignmentScheduleInfo(duration int, startDate string, startTime string) *ScheduleInfo {
 	scheduleStart := time.Now().Local().Format("2006-01-02T15:04:05-07:00")
 	if (startDate != "") || (startTime != "") {
@@ -381,6 +400,25 @@ func (resourceAssignmentRequest *ResourceAssignmentRequestResponse) Debug() stri
 		debugLines = append(debugLines, fmt.Sprintf("\tRequestorID: %s", resourceAssignmentRequest.Properties.RequestorId))
 		debugLines = append(debugLines, fmt.Sprintf("\tApprovalID: %s", resourceAssignmentRequest.Properties.ApprovalId))
 		debugLines = append(debugLines, fmt.Sprintf("\tStatus: %s", resourceAssignmentRequest.Properties.Status))
+	}
+
+	return strings.Join(debugLines, "\n")
+}
+
+func (approvalStep *RoleAssignmentApprovalStep) Debug() string {
+	var debugLines []string
+
+	debugLines = append(debugLines, fmt.Sprintf("ID: %s", approvalStep.Id))
+	if approvalStep.Properties != nil {
+		debugLines = append(debugLines, fmt.Sprintf("\tDisplayName: %s", approvalStep.Properties.DisplayName))
+		debugLines = append(debugLines, fmt.Sprintf("\tStatus: %s", approvalStep.Properties.Status))
+		debugLines = append(debugLines, fmt.Sprintf("\tAssignedToMe: %t", approvalStep.Properties.AssignedToMe))
+		debugLines = append(debugLines, fmt.Sprintf("\tReviewResult: %s", approvalStep.Properties.ReviewResult))
+		debugLines = append(debugLines, fmt.Sprintf("\tJustification: %s", approvalStep.Properties.Justification))
+		if approvalStep.Properties.ReviewedBy != nil {
+			debugLines = append(debugLines, fmt.Sprintf("\tReviewedBy: %s", approvalStep.Properties.ReviewedBy.PrincipalName))
+			debugLines = append(debugLines, fmt.Sprintf("\tReviewedDateTime: %s", approvalStep.Properties.ReviewedDateTime))
+		}
 	}
 
 	return strings.Join(debugLines, "\n")

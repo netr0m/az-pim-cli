@@ -85,3 +85,21 @@ func TestFilterResourceAssignmentRequests(t *testing.T) {
 		})
 	}
 }
+
+func TestGetResourceAssignmentRequest(t *testing.T) {
+	requests := pim.ResourceAssignmentRequestsDummyData
+
+	match := GetResourceAssignmentRequest(requests.Value[2].Name, requests)
+	assert.EqualValues(t, match, &requests.Value[2], "resulting role assignment request does not match expected request")
+
+	caseInsensitive := GetResourceAssignmentRequest(strings.ToUpper(requests.Value[0].Name), requests)
+	assert.EqualValues(t, caseInsensitive, &requests.Value[0], "resulting role assignment request does not match expected request")
+}
+
+func TestGetReviewableApprovalStep(t *testing.T) {
+	approvalStep := GetReviewableApprovalStep(pim.RoleAssignmentApprovalStepsDummyData)
+
+	// The first stage is already decided and not assigned to the current user, so the second one is picked
+	assert.EqualValues(t, approvalStep, &pim.RoleAssignmentApprovalStepsDummyData.Value[1], "resulting approval stage does not match expected stage")
+	assert.Equal(t, approvalStep.Name, pim.TEST_DUMMY_APPROVAL_1_STAGE_2_ID, "expected the reviewable approval stage to be %s, got %s", pim.TEST_DUMMY_APPROVAL_1_STAGE_2_ID, approvalStep.Name)
+}
