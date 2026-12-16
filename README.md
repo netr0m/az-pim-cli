@@ -70,6 +70,7 @@ Available Commands:
   activate    Send a request to Azure PIM to activate a role assignment
   approve     Approve a role activation request awaiting your approval
   completion  Generate the autocompletion script for the specified shell
+  deny        Deny a role activation request awaiting your approval
   help        Help about any command
   list        Query Azure PIM for eligible role assignments
   login       Sign in for the Entra roles/groups commands, replacing any cached account
@@ -198,10 +199,10 @@ $ az-pim-cli requests resources --mine --status all
 
 </details>
 
-### Approve a role activation request
+### Approve or deny a role activation request
 
 #### Azure resources
-> Approve an [azure resource request](https://portal.azure.com/#view/Microsoft_Azure_PIMCommon/ApproveRequestMenuBlade/~/azurerbac) awaiting your approval
+> Approve or deny an [azure resource request](https://portal.azure.com/#view/Microsoft_Azure_PIMCommon/ApproveRequestMenuBlade/~/azurerbac) awaiting your approval
 
 The `--id` is the one shown in the `ID` column of `az-pim-cli requests resource`. Azure PIM requires
 a justification for a decision; when approving, `--reason` defaults to the reason the requestor gave
@@ -232,6 +233,9 @@ $ az-pim-cli approve resource --id 8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60 --reason
 
 # Show what would be approved, without approving it. Reuses the requestor's own reason
 $ az-pim-cli approve resource --id 8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60 --dry-run
+
+# Deny a request. Unlike an approval, a denial always requires an explicit reason
+$ az-pim-cli deny resource --id 8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60 --reason "Please raise a change request first"
 ```
 
 </details>
