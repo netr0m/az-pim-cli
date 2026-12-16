@@ -27,6 +27,9 @@ type Client interface {
 	GetGraphAccessToken(scopes []string) string
 	GetEligibleResourceAssignments(token string) *ResourceAssignmentResponse
 	GetEligibleGovernanceRoleAssignments(roleType string, subjectId string, token string) *GovernanceRoleAssignmentResponse
+	GetResourceAssignmentRequests(filter string, token string) *ResourceAssignmentRequestListResponse
+	GetRoleAssignmentApprovalSteps(approvalId string, token string) *RoleAssignmentApprovalStepListResponse
+	ReviewRoleAssignmentApprovalStep(approvalId string, stageId string, review *RoleAssignmentApprovalStepReviewRequest, token string) *RoleAssignmentApprovalStep
 	ValidateResourceAssignmentRequest(scope string, resourceAssignmentRequest *ResourceAssignmentRequestRequest, token string) bool
 	ValidateGovernanceRoleAssignmentRequest(roleType string, roleAssignmentRequest *GovernanceRoleAssignmentRequest, token string) bool
 	RequestResourceAssignment(scope string, resourceAssignmentRequest *ResourceAssignmentRequestRequest, token string) *ResourceAssignmentRequestResponse
@@ -214,6 +217,12 @@ func Request(request *PIMRequest, responseModel any) any {
 		os.Exit(1)
 	}
 
+	// Some endpoints reply with no content (e.g. '204 No Content' when recording an approval
+	// decision), leaving nothing to unmarshal
+	if len(bytes.TrimSpace(body)) == 0 {
+		return responseModel
+	}
+
 	err = json.Unmarshal(body, responseModel)
 	if err != nil {
 		_error.Message = err.Error()
@@ -246,6 +255,69 @@ func (c AzureClient) GetEligibleResourceAssignments(token string) *ResourceAssig
 
 func GetEligibleResourceAssignments(token string, c Client) *ResourceAssignmentResponse {
 	return c.GetEligibleResourceAssignments(token)
+}
+
+// GetResourceAssignmentRequests lists Azure resource role assignment requests matching the given
+// filter (e.g. REQUEST_FILTER_AS_APPROVER or REQUEST_FILTER_AS_TARGET)
+func (c AzureClient) GetResourceAssignmentRequests(filter string, token string) *ResourceAssignmentRequestListResponse {
+	params := map[string]string{
+		"api-version": AZ_PIM_API_VERSION,
+		"$filter":     filter,
+	}
+	responseModel := &ResourceAssignmentRequestListResponse{}
+	_ = Request(&PIMRequest{
+		Url:    fmt.Sprintf("%s/%s/roleAssignmentScheduleRequests", c.ARMBaseURL, ARM_BASE_PATH),
+		Token:  token,
+		Method: "GET",
+		Params: params,
+	}, responseModel)
+
+	return responseModel
+}
+
+func GetResourceAssignmentRequests(filter string, token string, c Client) *ResourceAssignmentRequestListResponse {
+	return c.GetResourceAssignmentRequests(filter, token)
+}
+
+// GetRoleAssignmentApprovalSteps lists the approval stages of the given role assignment approval
+func (c AzureClient) GetRoleAssignmentApprovalSteps(approvalId string, token string) *RoleAssignmentApprovalStepListResponse {
+	params := map[string]string{
+		"api-version": AZ_PIM_APPROVAL_API_VERSION,
+	}
+	responseModel := &RoleAssignmentApprovalStepListResponse{}
+	_ = Request(&PIMRequest{
+		Url:    fmt.Sprintf("%s/%s/roleAssignmentApprovals/%s/stages", c.ARMBaseURL, ARM_BASE_PATH, NormalizeResourceId(approvalId)),
+		Token:  token,
+		Method: "GET",
+		Params: params,
+	}, responseModel)
+
+	return responseModel
+}
+
+func GetRoleAssignmentApprovalSteps(approvalId string, token string, c Client) *RoleAssignmentApprovalStepListResponse {
+	return c.GetRoleAssignmentApprovalSteps(approvalId, token)
+}
+
+// ReviewRoleAssignmentApprovalStep records an approve/deny decision on the given role assignment approval stage
+func (c AzureClient) ReviewRoleAssignmentApprovalStep(approvalId string, stageId string, review *RoleAssignmentApprovalStepReviewRequest, token string) *RoleAssignmentApprovalStep {
+	params := map[string]string{
+		"api-version": AZ_PIM_APPROVAL_API_VERSION,
+	}
+	responseModel := &RoleAssignmentApprovalStep{}
+	_ = Request(&PIMRequest{
+		Url:     fmt.Sprintf("%s/%s/roleAssignmentApprovals/%s/stages/%s", c.ARMBaseURL, ARM_BASE_PATH, NormalizeResourceId(approvalId), NormalizeResourceId(stageId)),
+		Token:   token,
+		Method:  "PATCH",
+		Payload: review,
+		Params:  params,
+	}, responseModel)
+
+	return responseModel
+}
+
+func ReviewRoleAssignmentApprovalStep(approvalId string, stageId string, review *RoleAssignmentApprovalStepReviewRequest, token string, c Client) *RoleAssignmentApprovalStep {
+	return c.ReviewRoleAssignmentApprovalStep(approvalId, stageId, review, token)
 }
 
 func (c AzureClient) GetEligibleGovernanceRoleAssignments(roleType string, subjectId string, token string) *GovernanceRoleAssignmentResponse {

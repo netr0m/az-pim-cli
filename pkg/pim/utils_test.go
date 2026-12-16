@@ -5,6 +5,7 @@ package pim
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -104,6 +105,25 @@ func TestCreateResourceAssignmentRequest(t *testing.T) {
 			scope, _ := CreateResourceAssignmentRequestWithScope(TEST_DUMMY_PRINCIPAL_ID, resourceAssignment, tt.scope, 30, "", "", "test", "Test", "1337")
 
 			assert.Equal(t, tt.expected, scope)
+		})
+	}
+}
+
+func TestNormalizeResourceId(t *testing.T) {
+	tests := []struct {
+		name       string
+		resourceId string
+		expected   string
+	}{
+		{name: "resource path", resourceId: TEST_DUMMY_APPROVAL_1_PATH, expected: TEST_DUMMY_APPROVAL_1_ID},
+		{name: "resource path without a leading slash", resourceId: strings.TrimPrefix(TEST_DUMMY_APPROVAL_1_PATH, "/"), expected: TEST_DUMMY_APPROVAL_1_ID},
+		{name: "bare id", resourceId: TEST_DUMMY_APPROVAL_1_ID, expected: TEST_DUMMY_APPROVAL_1_ID},
+		{name: "empty", resourceId: "", expected: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, NormalizeResourceId(tt.resourceId))
 		})
 	}
 }

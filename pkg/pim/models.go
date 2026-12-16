@@ -200,6 +200,7 @@ type ResourceAssignmentValidationProperties struct {
 	TicketInfo                      *TicketInfo                 `json:"ticketInfo"`
 	Justification                   string                      `json:"justification"`
 	RequestorId                     string                      `json:"requestorId"`
+	ApprovalId                      string                      `json:"approvalId"`
 	CreatedOn                       string                      `json:"createdOn"`
 	ExpandedProperties              *ResourceExpandedProperties `json:"expandedProperties"`
 }
@@ -209,6 +210,47 @@ type ResourceAssignmentRequestResponse struct {
 	Name       string                                  `json:"name"`
 	Id         string                                  `json:"id"`
 	Type       string                                  `json:"type"`
+}
+
+type ResourceAssignmentRequestListResponse struct {
+	Value []ResourceAssignmentRequestResponse `json:"value"`
+}
+
+type RoleAssignmentApprovalActor struct {
+	PrincipalType     string `json:"principalType"`
+	PrincipalId       string `json:"principalId"`
+	PrincipalName     string `json:"principalName"`
+	UserPrincipalName string `json:"userPrincipalName"`
+}
+
+type RoleAssignmentApprovalStepProperties struct {
+	DisplayName      string                       `json:"displayName"`
+	Status           string                       `json:"status"`
+	AssignedToMe     bool                         `json:"assignedToMe"`
+	ReviewedBy       *RoleAssignmentApprovalActor `json:"reviewedBy"`
+	ReviewedDateTime string                       `json:"reviewedDateTime"`
+	ReviewResult     string                       `json:"reviewResult"`
+	Justification    string                       `json:"justification"`
+}
+
+type RoleAssignmentApprovalStep struct {
+	Properties *RoleAssignmentApprovalStepProperties `json:"properties"`
+	Name       string                                `json:"name"`
+	Id         string                                `json:"id"`
+	Type       string                                `json:"type"`
+}
+
+type RoleAssignmentApprovalStepListResponse struct {
+	Value []RoleAssignmentApprovalStep `json:"value"`
+}
+
+type RoleAssignmentApprovalStepReviewProperties struct {
+	ReviewResult  string `json:"reviewResult"`
+	Justification string `json:"justification"`
+}
+
+type RoleAssignmentApprovalStepReviewRequest struct {
+	Properties RoleAssignmentApprovalStepReviewProperties `json:"properties"`
 }
 
 type ResourceAssignmentRequestProperties struct {

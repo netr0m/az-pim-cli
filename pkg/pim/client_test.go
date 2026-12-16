@@ -5,6 +5,8 @@ package pim
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -237,4 +239,75 @@ func TestRequestGovernanceRoleAssignmentAADGroup(t *testing.T) {
 	assert.Equal(t, requestResponse.PrincipalId, TEST_DUMMY_PRINCIPAL_ID, "expected governance role assignment request principal ID to be %s, got %s", TEST_DUMMY_PRINCIPAL_ID, requestResponse.PrincipalId)
 	assert.Equal(t, requestResponse.Status, "Granted", "expected governance role assignment request status to be %s, got %s", "Granted", requestResponse.Status)
 	assert.Equal(t, requestResponse.ScheduleInfo.Expiration.Duration, expectedDuration, "expected governance role assignment request expiration duration to be %s, got %s", expectedDuration, requestResponse.ScheduleInfo.Expiration.Duration)
+}
+
+func (m *mockClient) GetResourceAssignmentRequests(filter string, token string) *ResourceAssignmentRequestListResponse {
+	args := m.Called(filter, token)
+	return args.Get(0).(*ResourceAssignmentRequestListResponse)
+}
+
+func TestGetResourceAssignmentRequests(t *testing.T) {
+	m := newMockClient()
+
+	m.On("GetResourceAssignmentRequests", REQUEST_FILTER_AS_APPROVER, TEST_DUMMY_JWT).Return(ResourceAssignmentRequestsDummyData)
+
+	requests := GetResourceAssignmentRequests(REQUEST_FILTER_AS_APPROVER, TEST_DUMMY_JWT, m)
+
+	assert.Len(t, requests.Value, 3)
+	m.AssertCalled(t, "GetResourceAssignmentRequests", REQUEST_FILTER_AS_APPROVER, TEST_DUMMY_JWT)
+}
+
+func (m *mockClient) GetRoleAssignmentApprovalSteps(approvalId string, token string) *RoleAssignmentApprovalStepListResponse {
+	args := m.Called(approvalId, token)
+	return args.Get(0).(*RoleAssignmentApprovalStepListResponse)
+}
+
+func TestGetRoleAssignmentApprovalSteps(t *testing.T) {
+	m := newMockClient()
+
+	m.On("GetRoleAssignmentApprovalSteps", TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_JWT).Return(RoleAssignmentApprovalStepsDummyData)
+
+	approvalSteps := GetRoleAssignmentApprovalSteps(TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_JWT, m)
+
+	assert.Len(t, approvalSteps.Value, 2)
+	assert.Equal(t, approvalSteps.Value[1].Name, TEST_DUMMY_APPROVAL_1_STAGE_2_ID, "expected the second approval stage to be %s, got %s", TEST_DUMMY_APPROVAL_1_STAGE_2_ID, approvalSteps.Value[1].Name)
+	m.AssertCalled(t, "GetRoleAssignmentApprovalSteps", TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_JWT)
+}
+
+func (m *mockClient) ReviewRoleAssignmentApprovalStep(approvalId string, stageId string, review *RoleAssignmentApprovalStepReviewRequest, token string) *RoleAssignmentApprovalStep {
+	args := m.Called(approvalId, stageId, review, token)
+	return args.Get(0).(*RoleAssignmentApprovalStep)
+}
+
+func TestReviewRoleAssignmentApprovalStep(t *testing.T) {
+	m := newMockClient()
+	review := CreateRoleAssignmentApprovalStepReview(REVIEW_RESULT_APPROVE, TEST_DUMMY_APPROVAL_REVIEW_REASON)
+
+	m.On("ReviewRoleAssignmentApprovalStep", TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_APPROVAL_1_STAGE_2_ID, review, TEST_DUMMY_JWT).Return(RoleAssignmentApprovalStepApprovedDummyData)
+
+	reviewResponse := ReviewRoleAssignmentApprovalStep(TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_APPROVAL_1_STAGE_2_ID, review, TEST_DUMMY_JWT, m)
+
+	assert.Equal(t, review.Properties.ReviewResult, REVIEW_RESULT_APPROVE, "expected the review result sent to be %s, got %s", REVIEW_RESULT_APPROVE, review.Properties.ReviewResult)
+	assert.Equal(t, review.Properties.Justification, TEST_DUMMY_APPROVAL_REVIEW_REASON, "expected the justification sent to be %s, got %s", TEST_DUMMY_APPROVAL_REVIEW_REASON, review.Properties.Justification)
+	assert.Equal(t, reviewResponse.Properties.ReviewResult, REVIEW_RESULT_APPROVE, "expected the recorded review result to be %s, got %s", REVIEW_RESULT_APPROVE, reviewResponse.Properties.ReviewResult)
+	assert.Equal(t, reviewResponse.Properties.Status, "Completed", "expected the approval stage status to be %s, got %s", "Completed", reviewResponse.Properties.Status)
+	m.AssertCalled(t, "ReviewRoleAssignmentApprovalStep", TEST_DUMMY_APPROVAL_1_ID, TEST_DUMMY_APPROVAL_1_STAGE_2_ID, review, TEST_DUMMY_JWT)
+}
+
+// Azure PIM replies with '204 No Content' once an approval decision is recorded, which must not
+// be treated as a failed request
+func TestRequestWithEmptyResponseBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	responseModel := &RoleAssignmentApprovalStep{}
+	_ = Request(&PIMRequest{
+		Url:    server.URL,
+		Token:  TEST_DUMMY_JWT,
+		Method: "PATCH",
+	}, responseModel)
+
+	assert.Nil(t, responseModel.Properties, "expected an empty response body to leave the response model untouched")
 }

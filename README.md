@@ -68,11 +68,14 @@ Usage:
 
 Available Commands:
   activate    Send a request to Azure PIM to activate a role assignment
+  approve     Approve a role activation request awaiting your approval
   completion  Generate the autocompletion script for the specified shell
+  deny        Deny a role activation request awaiting your approval
   help        Help about any command
   list        Query Azure PIM for eligible role assignments
   login       Sign in for the Entra roles/groups commands, replacing any cached account
   logout      Clear the cached sign-in used for the Entra roles/groups commands
+  requests    Query Azure PIM for role activation requests awaiting your approval
   version     Display the version of az-pim-cli
 
 Flags:
@@ -150,6 +153,89 @@ $ az-pim-cli list roles
 $ az-pim-cli list roles
 == Global Reader ==
          - Global Reader
+```
+
+</details>
+
+### List role activation requests
+
+#### Azure resources
+> List [pending azure resource requests](https://portal.azure.com/#view/Microsoft_Azure_PIMCommon/ApproveRequestMenuBlade/~/azurerbac) awaiting your approval
+
+```bash
+$ az-pim-cli requests resources --help
+Query Azure PIM for resource role activation requests awaiting your approval (azure resources)
+
+Usage:
+  az-pim-cli requests resource [flags]
+
+Aliases:
+  resource, r, res, resource, resources, sub, subs, subscriptions
+
+Global Flags:
+      --mine                 List your own requests instead of requests awaiting your approval
+  -n, --name string          Filter by the name of the resource
+  -p, --prefix string        Filter by the name prefix of the resource (e.g. 'S399'). Alternative to 'name'.
+  -u, --requestor string     Filter by requestor display name or email (partial match)
+  -r, --role string          Filter by role name (e.g. 'Owner')
+      --status string        Which requests to list ('pending', 'all') (default "pending")
+```
+
+<details>
+<summary>Example</summary>
+
+```bash
+# List pending requests awaiting your approval
+$ az-pim-cli requests resources
+ID                                    STATUS           REQUESTOR                        RESOURCE                   ROLE         START                 DURATION  REASON     TICKET      CREATED
+8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60  PendingApproval  Jane Doe <jane.doe@example.com>  S100-Example-Subscription  Contributor  2026-12-16T02:00:00Z  PT8H      Debugging  Jira INC-1  2026-12-16T02:00:00Z
+
+# Filter by requestor and resource prefix
+$ az-pim-cli requests resources --requestor jane --prefix s100
+
+# List all of your own requests, regardless of status
+$ az-pim-cli requests resources --mine --status all
+```
+
+</details>
+
+### Approve or deny a role activation request
+
+#### Azure resources
+> Approve or deny an [azure resource request](https://portal.azure.com/#view/Microsoft_Azure_PIMCommon/ApproveRequestMenuBlade/~/azurerbac) awaiting your approval
+
+The `--id` is the one shown in the `ID` column of `az-pim-cli requests resource`. Azure PIM requires
+a justification for a decision; when approving, `--reason` defaults to the reason the requestor gave
+for the activation.
+
+```bash
+$ az-pim-cli approve resource --help
+Approve a resource role activation request awaiting your approval (azure resources)
+
+Usage:
+  az-pim-cli approve resource [flags]
+
+Aliases:
+  resource, r, res, resource, resources, sub, subs, subscriptions
+
+Global Flags:
+      --dry-run              Display the request that would be approved, without approving it
+      --id string            The id of the request to approve, as listed by 'az-pim-cli requests'
+      --reason string        Reason for approving the request (defaults to the reason given by the requestor)
+```
+
+<details>
+<summary>Example</summary>
+
+```bash
+# Approve a request
+$ az-pim-cli approve resource --id 8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60 --reason "Confirmed with the requestor"
+
+# Show what would be approved, without approving it. Reuses the requestor's own reason
+$ az-pim-cli approve resource --id 8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60 --dry-run
+
+# Deny a request. Unlike an approval, a denial always requires an explicit reason
+$ az-pim-cli deny resource --id 8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60 --reason "Please raise a change request first"
 ```
 
 </details>
