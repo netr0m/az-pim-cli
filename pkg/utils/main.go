@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/netr0m/az-pim-cli/pkg/common"
 	"github.com/netr0m/az-pim-cli/pkg/pim"
@@ -131,4 +132,110 @@ func GetGovernanceRoleAssignment(name string, prefix string, role string, eligib
 	os.Exit(1)
 
 	return nil
+}
+
+func expandedDisplayName(property *pim.ResourceExpandedProperty) string {
+	if property == nil {
+		return ""
+	}
+	return property.DisplayName
+}
+
+func requestExpandedProperties(request *pim.ResourceAssignmentRequestResponse) *pim.ResourceExpandedProperties {
+	if request.Properties == nil || request.Properties.ExpandedProperties == nil {
+		return &pim.ResourceExpandedProperties{}
+	}
+	return request.Properties.ExpandedProperties
+}
+
+// FilterResourceAssignmentRequests returns the requests matching the given (case-insensitive) filters.
+// Empty filters match everything. If pendingOnly is set, only requests in a pending state are returned.
+func FilterResourceAssignmentRequests(name string, prefix string, role string, requestor string, pendingOnly bool, resourceAssignmentRequests *pim.ResourceAssignmentRequestListResponse) []pim.ResourceAssignmentRequestResponse {
+	name = strings.ToLower(name)
+	prefix = strings.ToLower(prefix)
+	role = strings.ToLower(role)
+	requestor = strings.ToLower(requestor)
+
+	matches := []pim.ResourceAssignmentRequestResponse{}
+	for _, request := range resourceAssignmentRequests.Value {
+		if request.Properties == nil {
+			continue
+		}
+		if pendingOnly && !pim.IsResourceAssignmentRequestPending(&request) {
+			continue
+		}
+		expanded := requestExpandedProperties(&request)
+		resourceName := strings.ToLower(expandedDisplayName(expanded.Scope))
+		if name != "" && resourceName != name {
+			continue
+		}
+		if prefix != "" && !strings.HasPrefix(resourceName, prefix) {
+			continue
+		}
+		if role != "" && strings.ToLower(expandedDisplayName(expanded.RoleDefinition)) != role {
+			continue
+		}
+		if requestor != "" {
+			principalName := strings.ToLower(expandedDisplayName(expanded.Principal))
+			principalEmail := ""
+			if expanded.Principal != nil {
+				principalEmail = strings.ToLower(expanded.Principal.Email)
+			}
+			if !strings.Contains(principalName, requestor) && !strings.Contains(principalEmail, requestor) {
+				continue
+			}
+		}
+		matches = append(matches, request)
+	}
+
+	return matches
+}
+
+func PrintResourceAssignmentRequests(resourceAssignmentRequests []pim.ResourceAssignmentRequestResponse) {
+	if len(resourceAssignmentRequests) == 0 {
+		fmt.Println("No matching requests found")
+		return
+	}
+
+	tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	_, _ = fmt.Fprintln(tw, "ID\tSTATUS\tREQUESTOR\tRESOURCE\tROLE\tSTART\tDURATION\tREASON\tTICKET\tCREATED")
+	for _, request := range resourceAssignmentRequests {
+		slog.Debug(request.Debug())
+		props := request.Properties
+		expanded := requestExpandedProperties(&request)
+
+		requestorName := expandedDisplayName(expanded.Principal)
+		if expanded.Principal != nil && expanded.Principal.Email != "" {
+			requestorName = fmt.Sprintf("%s <%s>", requestorName, expanded.Principal.Email)
+		}
+
+		start, duration := "", ""
+		if props.ScheduleInfo != nil {
+			if props.ScheduleInfo.StartDateTime != nil {
+				start = fmt.Sprintf("%v", props.ScheduleInfo.StartDateTime)
+			}
+			if props.ScheduleInfo.Expiration != nil {
+				duration = props.ScheduleInfo.Expiration.Duration
+			}
+		}
+
+		ticket := ""
+		if props.TicketInfo != nil {
+			ticket = strings.TrimSpace(fmt.Sprintf("%s %s", props.TicketInfo.TicketSystem, props.TicketInfo.TicketNumber))
+		}
+
+		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
+			request.Name,
+			props.Status,
+			requestorName,
+			expandedDisplayName(expanded.Scope),
+			expandedDisplayName(expanded.RoleDefinition),
+			start,
+			duration,
+			props.Justification,
+			ticket,
+			props.CreatedOn,
+		)
+	}
+	_ = tw.Flush()
 }

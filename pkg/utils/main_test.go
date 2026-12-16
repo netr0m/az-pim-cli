@@ -4,6 +4,7 @@ Copyright © 2024 netr0m <netr0m@pm.me>
 package utils
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/netr0m/az-pim-cli/pkg/pim"
@@ -43,4 +44,44 @@ func TestGetGovernanceRoleAssignmentAADGroup(t *testing.T) {
 
 	var grpprefix = GetGovernanceRoleAssignment("", "group", "", pim.EligibleGovernanceRoleAssignmentsDummyData)
 	assert.EqualValues(t, grpprefix, &pim.EligibleGovernanceRoleAssignmentsDummyData.Value[0], "resulting governance role assignment does not match expected assignment")
+}
+
+func TestPrintResourceAssignmentRequests(t *testing.T) {
+	PrintResourceAssignmentRequests(pim.ResourceAssignmentRequestsDummyData.Value)
+	PrintResourceAssignmentRequests(nil)
+}
+
+func TestFilterResourceAssignmentRequests(t *testing.T) {
+	requests := pim.ResourceAssignmentRequestsDummyData
+	first, second, third := requests.Value[0].Name, requests.Value[1].Name, requests.Value[2].Name
+
+	tests := []struct {
+		name         string
+		resourceName string
+		prefix       string
+		role         string
+		requestor    string
+		pendingOnly  bool
+		expected     []string
+	}{
+		{name: "no filters", expected: []string{first, second, third}},
+		{name: "pending only", pendingOnly: true, expected: []string{first, third}},
+		{name: "by resource name (case-insensitive)", resourceName: strings.ToUpper(pim.TEST_DUMMY_SUBSCRIPTION_2_NAME), expected: []string{second}},
+		{name: "by prefix", prefix: "azure res", expected: []string{third}},
+		{name: "by role", role: pim.TEST_DUMMY_ROLE_1_NAME, expected: []string{first, second}},
+		{name: "by requestor name", requestor: "jane", expected: []string{first}},
+		{name: "by requestor email and pending", requestor: "az-pim-cli-test@", pendingOnly: true, expected: []string{third}},
+		{name: "no match", resourceName: "missing", expected: []string{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			matches := FilterResourceAssignmentRequests(tt.resourceName, tt.prefix, tt.role, tt.requestor, tt.pendingOnly, requests)
+			names := []string{}
+			for _, match := range matches {
+				names = append(names, match.Name)
+			}
+			assert.Equal(t, tt.expected, names)
+		})
+	}
 }

@@ -238,3 +238,19 @@ func TestRequestGovernanceRoleAssignmentAADGroup(t *testing.T) {
 	assert.Equal(t, requestResponse.Status, "Granted", "expected governance role assignment request status to be %s, got %s", "Granted", requestResponse.Status)
 	assert.Equal(t, requestResponse.ScheduleInfo.Expiration.Duration, expectedDuration, "expected governance role assignment request expiration duration to be %s, got %s", expectedDuration, requestResponse.ScheduleInfo.Expiration.Duration)
 }
+
+func (m *mockClient) GetResourceAssignmentRequests(filter string, token string) *ResourceAssignmentRequestListResponse {
+	args := m.Called(filter, token)
+	return args.Get(0).(*ResourceAssignmentRequestListResponse)
+}
+
+func TestGetResourceAssignmentRequests(t *testing.T) {
+	m := newMockClient()
+
+	m.On("GetResourceAssignmentRequests", REQUEST_FILTER_AS_APPROVER, TEST_DUMMY_JWT).Return(ResourceAssignmentRequestsDummyData)
+
+	requests := GetResourceAssignmentRequests(REQUEST_FILTER_AS_APPROVER, TEST_DUMMY_JWT, m)
+
+	assert.Len(t, requests.Value, 3)
+	m.AssertCalled(t, "GetResourceAssignmentRequests", REQUEST_FILTER_AS_APPROVER, TEST_DUMMY_JWT)
+}

@@ -207,3 +207,126 @@ var EligibleGovernanceRoleAssignmentsDummyData *GovernanceRoleAssignmentResponse
 		},
 	},
 }
+
+// Dummy requestor data
+const (
+	TEST_DUMMY_REQUESTOR_1_ID    = "0b7a2d8e-5d4b-4f63-9a3e-2f1c6b8e7d10"
+	TEST_DUMMY_REQUESTOR_1_NAME  = "Jane Doe"
+	TEST_DUMMY_REQUESTOR_1_EMAIL = "jane.doe@netr0m.github.com"
+)
+
+var ResourceAssignmentRequestsDummyData *ResourceAssignmentRequestListResponse = &ResourceAssignmentRequestListResponse{
+	Value: []ResourceAssignmentRequestResponse{
+		{
+			Id:   "/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60",
+			Name: "8f1d3c52-6b0e-4a5f-9d8c-1e2a3b4c5d60",
+			Type: "Microsoft.Authorization/RoleAssignmentScheduleRequests",
+			Properties: &ResourceAssignmentValidationProperties{
+				PrincipalId:   TEST_DUMMY_REQUESTOR_1_ID,
+				RequestType:   "SelfActivate",
+				Status:        StatusPendingApproval,
+				Justification: "Investigating incident",
+				RequestorId:   TEST_DUMMY_REQUESTOR_1_ID,
+				CreatedOn:     "2026-12-16T02:00:00Z",
+				ScheduleInfo: &ScheduleInfo{
+					StartDateTime: "2026-12-16T02:00:00Z",
+					Expiration: &ScheduleInfoExpiration{
+						Type:     "AfterDuration",
+						Duration: "PT8H",
+					},
+				},
+				TicketInfo: &TicketInfo{
+					TicketNumber: "INC-1",
+					TicketSystem: "Jira",
+				},
+				ExpandedProperties: &ResourceExpandedProperties{
+					Scope: &ResourceExpandedProperty{
+						DisplayName: TEST_DUMMY_SUBSCRIPTION_1_NAME,
+					},
+					RoleDefinition: &ResourceExpandedProperty{
+						DisplayName: TEST_DUMMY_ROLE_1_NAME,
+					},
+					Principal: &ResourceExpandedProperty{
+						Id:          TEST_DUMMY_REQUESTOR_1_ID,
+						DisplayName: TEST_DUMMY_REQUESTOR_1_NAME,
+						Email:       TEST_DUMMY_REQUESTOR_1_EMAIL,
+					},
+				},
+			},
+		},
+		{
+			Id:   "/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/a2b3c4d5-e6f7-4890-a1b2-c3d4e5f60718",
+			Name: "a2b3c4d5-e6f7-4890-a1b2-c3d4e5f60718",
+			Type: "Microsoft.Authorization/RoleAssignmentScheduleRequests",
+			Properties: &ResourceAssignmentValidationProperties{
+				PrincipalId:   TEST_DUMMY_PRINCIPAL_ID,
+				RequestType:   "SelfActivate",
+				Status:        StatusProvisioned,
+				Justification: "Investigating incident",
+				RequestorId:   TEST_DUMMY_PRINCIPAL_ID,
+				CreatedOn:     "2026-12-16T02:00:00Z",
+				ScheduleInfo: &ScheduleInfo{
+					StartDateTime: "2026-12-16T02:00:00Z",
+					Expiration: &ScheduleInfoExpiration{
+						Type:     "AfterDuration",
+						Duration: "PT8H",
+					},
+				},
+				TicketInfo: &TicketInfo{
+					TicketNumber: "INC-1",
+					TicketSystem: "Jira",
+				},
+				ExpandedProperties: &ResourceExpandedProperties{
+					Scope: &ResourceExpandedProperty{
+						DisplayName: TEST_DUMMY_SUBSCRIPTION_2_NAME,
+					},
+					RoleDefinition: &ResourceExpandedProperty{
+						DisplayName: TEST_DUMMY_ROLE_1_NAME,
+					},
+					Principal: &ResourceExpandedProperty{
+						Id:          TEST_DUMMY_PRINCIPAL_ID,
+						DisplayName: TEST_DUMMY_PRINCIPAL_NAME,
+						Email:       TEST_DUMMY_PRINCIPAL_EMAIL,
+					},
+				},
+			},
+		},
+		{
+			Id:   "/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/c9d8e7f6-a5b4-4c3d-8e2f-1a0b9c8d7e6f",
+			Name: "c9d8e7f6-a5b4-4c3d-8e2f-1a0b9c8d7e6f",
+			Type: "Microsoft.Authorization/RoleAssignmentScheduleRequests",
+			Properties: &ResourceAssignmentValidationProperties{
+				PrincipalId:   TEST_DUMMY_PRINCIPAL_ID,
+				RequestType:   "SelfActivate",
+				Status:        StatusPendingApproval,
+				Justification: "Investigating incident",
+				RequestorId:   TEST_DUMMY_PRINCIPAL_ID,
+				CreatedOn:     "2026-12-16T02:00:00Z",
+				ScheduleInfo: &ScheduleInfo{
+					StartDateTime: "2026-12-16T02:00:00Z",
+					Expiration: &ScheduleInfoExpiration{
+						Type:     "AfterDuration",
+						Duration: "PT8H",
+					},
+				},
+				TicketInfo: &TicketInfo{
+					TicketNumber: "INC-1",
+					TicketSystem: "Jira",
+				},
+				ExpandedProperties: &ResourceExpandedProperties{
+					Scope: &ResourceExpandedProperty{
+						DisplayName: TEST_DUMMY_SUBSCRIPTION_3_NAME,
+					},
+					RoleDefinition: &ResourceExpandedProperty{
+						DisplayName: TEST_DUMMY_ROLE_2_NAME,
+					},
+					Principal: &ResourceExpandedProperty{
+						Id:          TEST_DUMMY_PRINCIPAL_ID,
+						DisplayName: TEST_DUMMY_PRINCIPAL_NAME,
+						Email:       TEST_DUMMY_PRINCIPAL_EMAIL,
+					},
+				},
+			},
+		},
+	},
+}

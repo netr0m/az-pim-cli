@@ -360,6 +360,32 @@ func (resourceAssignment *ResourceAssignment) Debug() string {
 	return strings.Join(debugLines, "\n")
 }
 
+func (resourceAssignmentRequest *ResourceAssignmentRequestResponse) Debug() string {
+	var debugLines []string
+
+	debugLines = append(debugLines, fmt.Sprintf("ID: %s", resourceAssignmentRequest.Id))
+	if resourceAssignmentRequest.Properties != nil {
+		if resourceAssignmentRequest.Properties.ExpandedProperties != nil {
+			if resourceAssignmentRequest.Properties.ExpandedProperties.Scope != nil {
+				debugLines = append(debugLines, fmt.Sprintf("\tScopeID: %s", resourceAssignmentRequest.Properties.ExpandedProperties.Scope.Id))
+			}
+			if resourceAssignmentRequest.Properties.ExpandedProperties.Principal != nil {
+				debugLines = append(debugLines, fmt.Sprintf("\tPrincipal: %s", resourceAssignmentRequest.Properties.ExpandedProperties.Principal.DisplayName))
+			}
+			if resourceAssignmentRequest.Properties.ExpandedProperties.RoleDefinition != nil {
+				debugLines = append(debugLines, fmt.Sprintf("\tRoleDefinition: %s", resourceAssignmentRequest.Properties.ExpandedProperties.RoleDefinition.DisplayName))
+			}
+		}
+		debugLines = append(debugLines, fmt.Sprintf("\tRoleDefinitionId: %s", resourceAssignmentRequest.Properties.RoleDefinitionId))
+		debugLines = append(debugLines, fmt.Sprintf("\tPrincipalID: %s", resourceAssignmentRequest.Properties.PrincipalId))
+		debugLines = append(debugLines, fmt.Sprintf("\tRequestorID: %s", resourceAssignmentRequest.Properties.RequestorId))
+		debugLines = append(debugLines, fmt.Sprintf("\tApprovalID: %s", resourceAssignmentRequest.Properties.ApprovalId))
+		debugLines = append(debugLines, fmt.Sprintf("\tStatus: %s", resourceAssignmentRequest.Properties.Status))
+	}
+
+	return strings.Join(debugLines, "\n")
+}
+
 func (roleAssignment *GovernanceRoleAssignment) Debug() string {
 	var debugLines []string
 
